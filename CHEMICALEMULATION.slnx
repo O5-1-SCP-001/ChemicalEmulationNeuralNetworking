@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../CHEMICALEMULATION.ClassLibrary/CHEMICALEMULATION.ClassLibrary.csproj" />
+  <Project Path="CHEMICALEMULATION.csproj" />
+</Solution>

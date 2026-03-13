@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Chemical Emulation Dashboard</title>
+  <style>
+    body{font-family:Segoe UI, Tahoma, sans-serif;margin:20px}
+    table{border-collapse:collapse;width:100%}
+    th,td{border:1px solid #ddd;padding:8px}
+    th{background:#f4f4f4}
+  </style>
+</head>
+<body>
+  <h1>Chemical Emulation Dashboard</h1>
+  <p>Jobs</p>
+  <div style="display:flex;gap:20px;align-items:flex-start">
+    <div style="flex:1">
+      <table id="jobs"><thead><tr><th>Id</th><th>Status</th><th>Created</th><th>Finished</th><th>Outputs</th><th>Action</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div style="width:420px">
+      <h3>Job Viewer</h3>
+      <div id="viewer">
+        <div><strong>Selected:</strong> <span id="selectedId">(none)</span></div>
+        <div>Status: <span id="selectedStatus"></span></div>
+        <div>Progress: <progress id="selectedProgress" value="0" max="1" style="width:100%"></progress></div>
+        <h4>Logs</h4>
+        <pre id="logPane" style="height:300px;overflow:auto;background:#fafafa;border:1px solid #ddd;padding:8px"></pre>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function load(){
+      const res = await fetch('/jobs');
+      const jobs = await res.json();
+      const tbody = document.querySelector('#jobs tbody');
+      tbody.innerHTML='';
+      jobs.forEach(j=>{
+        const tr = document.createElement('tr');
+        const outputs = (j.outputs||[]).map(o=>{
+          if (o.endsWith('.png')) return `<a href="/${o}"><img src="/${o}" style="height:60px"></a>`;
+          return `<a href="/${o}">${o}</a>`;
+        }).join('<br/>');
+
+        tr.innerHTML = `<td><a href="#" class="joblink" data-id="${j.id}">${j.id}</a></td><td>${j.status}</td><td>${new Date(j.createdAt).toLocaleString()}</td><td>${j.finishedAt?new Date(j.finishedAt).toLocaleString():''}</td><td>${outputs}</td><td></td>`;
+        const actionTd = tr.querySelector('td:last-child');
+        const btn = document.createElement('button');
+        btn.textContent = 'Cancel';
+        btn.onclick = async ()=>{
+          await fetch(`/jobs/${j.id}`, { method: 'DELETE' });
+        };
+        actionTd.appendChild(btn);
+        // make job id clickable to open WS log
+        tr.querySelector('.joblink').addEventListener('click', (e)=>{
+          e.preventDefault();
+          openJobViewer(j.id);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    let ws = null;
+    function openJobViewer(id){
+      document.getElementById('selectedId').textContent = id;
+      document.getElementById('logPane').textContent = '';
+      document.getElementById('selectedStatus').textContent = '';
+      document.getElementById('selectedProgress').value = 0;
+      if (ws){ try { ws.close(); } catch{} ws = null; }
+      const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+      const url = `${protocol}://${location.host}/ws/${id}`;
+      ws = new WebSocket(url);
+      ws.onmessage = (ev) => {
+        try{
+          const obj = JSON.parse(ev.data);
+          if (obj.line){
+            const p = document.getElementById('logPane');
+            p.textContent += obj.line + '\n';
+            p.scrollTop = p.scrollHeight;
+          } else if (obj.jobId){
+            document.getElementById('selectedStatus').textContent = obj.status || '';
+            if (typeof obj.progress === 'number') document.getElementById('selectedProgress').value = obj.progress;
+          }
+        }catch(err){ console.warn(err); }
+      };
+      ws.onopen = ()=> console.log('ws open', id);
+      ws.onclose = ()=> console.log('ws closed', id);
+    }
+
+    load();
+    setInterval(load,5000);
+  </script>
+</body>
+</html>

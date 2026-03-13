@@ -1,0 +1,29 @@
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build artifacts
+/bin/
+/obj/
+/out/
+
+# Runtime databases and logs
+*.db
+*.sqlite
+*.log
+
+# Docker
+docker-compose.override.yml
+
+# Rider/IDE
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Visual Studio index files
+*.vsidx

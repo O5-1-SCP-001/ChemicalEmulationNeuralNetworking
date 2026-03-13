@@ -1,0 +1,10 @@
+version: '3.8'
+services:
+  chemical-emulation:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - CHEMICALEMULATION_JWT_KEY=
+      - CHEMICALEMULATION_USER=admin
+      - CHEMICALEMULATION_PASSWORD=admin

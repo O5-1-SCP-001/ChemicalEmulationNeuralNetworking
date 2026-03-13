@@ -1,0 +1,25 @@
+replicaCount: 1
+
+image:
+  repository: chemical-emulation
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+
+resources: {}
+
+env:
+  - name: CHEMICALEMULATION_JWT_KEY
+    value: ""
+  - name: CHEMICALEMULATION_USER
+    value: "admin"
+  - name: CHEMICALEMULATION_USER_HASH
+    value: ""
+  - name: CHEMICALEMULATION_API_KEY
+    value: ""

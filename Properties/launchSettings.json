@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "CHEMICALEMULATION": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}

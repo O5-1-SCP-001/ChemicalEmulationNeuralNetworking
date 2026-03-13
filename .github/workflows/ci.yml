@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+    - name: Restore
+      run: dotnet restore CHEMICALEMULATION.sln
+    - name: Build
+      run: dotnet build CHEMICALEMULATION.sln --configuration Release --no-restore
+    - name: Test
+      shell: pwsh
+      run: |
+        # Build Docker image for the app
+        docker build -t chemical-emulation:ci .
+
+        # Run container
+        $container = docker run -d -p 5000:5000 --env CHEMICALEMULATION_JWT_KEY="ci_key" chemical-emulation:ci
+        Write-Host "Started container id=$container"
+
+        # wait for health endpoint
+        $ready = $false
+        for ($i=0; $i -lt 30; $i++) {
+          try {
+            $r = Invoke-RestMethod -Uri http://localhost:5000/health -Method GET -TimeoutSec 2
+            if ($r.status -eq 'healthy') { $ready = $true; break }
+          } catch { Start-Sleep -Seconds 1 }
+        }
+
+        if (-not $ready) {
+          Write-Error "Server did not become ready"
+          docker stop $container | Out-Null
+          docker rm $container | Out-Null
+          exit 1
+        }
+
+        try {
+          dotnet test CHEMICALEMULATION.Tests\ChemicalEmulation.Tests.csproj --no-build --verbosity normal
+        } finally {
+          Write-Host "Stopping container"
+          docker stop $container | Out-Null
+          docker rm $container | Out-Null
+        }
